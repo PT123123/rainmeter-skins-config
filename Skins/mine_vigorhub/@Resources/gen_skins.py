@@ -1,24 +1,22 @@
 # -*- coding: utf-8 -*-
 """
-gen_skins.py — 生成 mine_vigorhub 的 7 个 Rainmeter 皮肤 ini
+gen_skins.py — 生成 mine_vigorhub 的 Rainmeter 皮肤 ini
 
-2026-12-03 第二版：视觉重排
-  * 修掉总览底部「报告窗口 / 摘要」重叠并溢出面板的 bug
-  * 修掉 KPI 数字、训练容量被卡片边框裁切的 bug
-  * 状态报告正文改用 ClipString=2 自动换行
-  * 统一字号层级，面板加宽加高，重排两列坐标
+2026-12-03 第五版：数据域去重（用户："数据不要重复，重新设计一下"）
+  * 每个面板独占一个数据域，同一字段绝不在两个面板出现：
+      连接状态 = STATUS / DEVICE / LAN / AUTOSYNC
+      睡眠     = SLEEP_*
+      训练     = FIT_*
+      心率     = HR_*
+      屏幕     = SCR_*
+      状态报告 = REP_TITLE / REP_WINDOW / REP_AGE / REP_DELIVERY（纯元数据）
+      同步日志 = LASTSYNC / UPDATED / STALE / LOG1
+  * 删掉原总览的 4 个 KPI 和摘要 —— 它们和睡眠/训练/心率/屏幕面板重复
+  * 报告面板不再显示摘要（睡眠/屏幕已在各自面板），只留报告元数据
+  * 同步日志不再重复 STATUS / DEVICE / LAN / AUTOSYNC
 
-2026-12-03 第三版：毛玻璃 / 半透明
-  * 背景改为雾蓝半透明 (alpha 96)，卡片淡白玻璃层 + 半透明白描边
-
-2026-12-03 第四版：精简文字（用户："整体感觉字数太多太乱了"）
-  * 修掉总览 4 个 KPI 卡片全空的 bug —— keys 漏定义了
-    VH_REP_SLEEP / VH_REP_EX / VH_REP_HR / VH_REP_SCREEN 四个 measure
-  * 砍掉所有描述性长句：报告 4 行明细（每行 40-80 字）、同步 3 条日志、
-    总览的 LAN/自动同步/更新时间/数据较旧警告等重复信息
-  * 每个面板只保留 1 个核心数字 + 1-2 行辅助信息
-  * 面板整体缩小，桌面占用大幅减少
-  * 长应用名用 Substitute 截短（VALORANT-Win64-Shipping -> VALORANT）
+历史：
+  第二版 视觉重排；第三版 毛玻璃半透明；第四版 精简文字（修 KPI 空值 bug）
 
 改布局/配色后重跑本脚本即可，不要手改生成产物。
 """
@@ -153,51 +151,50 @@ def write_skin(sub, w, h, x, y, keys, body):
     p = os.path.join(d, sub + ".ini")
     with io.open(p, "w", encoding="utf-16-le", newline="") as f:
         f.write(u"\ufeff" + content)
-    print("%-10s %4dx%-4d @ (%4d,%4d)  %2d measures" % (sub, w, h, x, y, len(keys)))
+    print("%-10s %4dx%-4d @ (%4d,%4d)  %2d measures  %s" %
+          (sub, w, h, x, y, len(keys), ",".join(keys)))
 
 
-# ============================================================ 1. 总览 440x240 @ (1420,70)
-# 注意：4 个 KPI 的 measure 必须在这里定义，否则卡片全空（第四版修复）
-keys = ["VH_STATUS", "VH_REP_SLEEP", "VH_REP_EX", "VH_REP_HR",
-        "VH_REP_SCREEN", "VH_REP_SUMMARY"]
+# ============================================================ 1. 连接状态 360x140 @ (1420,70)
+# 只管连接：不显示任何健康数据
+keys = ["VH_STATUS", "VH_DEVICE", "VH_LAN", "VH_AUTOSYNC"]
 body = (
-    bg(440, 240) + accent(18, 12, 34) +
-    title("VIGORHUB  健康总览") +
-    stat("MStatus", "VH_STATUS", 294, 15, 128, 20, size=10, color=MINT, align="Right") +
-    card("C1", 18, 48, 196, 70) + card("C2", 226, 48, 196, 70) +
-    card("C3", 18, 126, 196, 70) + card("C4", 226, 126, 196, 70) +
-    label("L1", "睡眠", 30, 56, 170) +
-    stat("K1", "VH_REP_SLEEP", 30, 76, 172, 34, size=18, color=MINT, weight=600) +
-    label("L2", "训练", 238, 56, 170) +
-    stat("K2", "VH_REP_EX", 238, 76, 172, 34, size=18, color=BLUE, weight=600) +
-    label("L3", "心率", 30, 134, 170) +
-    stat("K3", "VH_REP_HR", 30, 154, 172, 34, size=18, color=ROSE, weight=600) +
-    label("L4", "屏幕", 238, 134, 170) +
-    stat("K4", "VH_REP_SCREEN", 238, 154, 172, 34, size=18, color=AMBER, weight=600) +
-    card("CSum", 18, 206, 404, 28) +
-    stat("MSum", "VH_REP_SUMMARY", 28, 211, 384, 22, size=11, color=TXT)
+    bg(360, 140) + accent(18, 12, 32) +
+    title("连接状态") +
+    stat("MStatus", "VH_STATUS", 240, 14, 102, 20, size=10, color=MINT, align="Right") +
+    label("LDevice", "设备", 18, 48, 62) +
+    stat("MDevice", "VH_DEVICE", 88, 46, 254, 20, size=11, color=TXT) +
+    label("LLan", "局域网", 18, 76, 62) +
+    stat("MLan", "VH_LAN", 88, 74, 254, 20, size=10, color=BLUE) +
+    label("LAuto", "自动同步", 18, 104, 62) +
+    stat("MAuto", "VH_AUTOSYNC", 88, 102, 254, 20, size=10, color=MUTED)
 )
-write_skin("Overview", 440, 240, 1420, 70, keys, body)
+write_skin("Overview", 360, 140, 1420, 70, keys, body)
 
-# ============================================================ 2. 睡眠 360x190 @ (1880,70)
-keys = ["VH_SLEEP_HOURS", "VH_SLEEP_SCORE", "VH_SLEEP_RANGE",
-        "VH_SLEEP_DEEP", "VH_SLEEP_LIGHT", "VH_SLEEP_REM", "VH_SLEEP_AWAKE"]
+# ============================================================ 2. 睡眠 360x220 @ (1880,70)
+keys = ["VH_SLEEP_DATE", "VH_SLEEP_HOURS", "VH_SLEEP_SCORE", "VH_SLEEP_RANGE",
+        "VH_SLEEP_DEEP", "VH_SLEEP_LIGHT", "VH_SLEEP_REM", "VH_SLEEP_AWAKE",
+        "VH_SLEEP_AVG7"]
 body = (
-    bg(360, 190) + accent(18, 12, 32, BLUE) +
+    bg(360, 220) + accent(18, 12, 32, BLUE) +
     title("睡眠", 18, 13) +
-    stat("MScore", "VH_SLEEP_SCORE", 268, 15, 74, 20, size=12, color=AMBER, align="Right") +
+    stat("MDate", "VH_SLEEP_DATE", 230, 16, 112, 18, size=9, color=DIM, align="Right") +
     stat("MHours", "VH_SLEEP_HOURS", 18, 40, 240, 44, size=28, color=MINT, weight=600) +
+    stat("MScore", "VH_SLEEP_SCORE", 250, 72, 92, 28, size=15, color=AMBER, align="Right") +
     stat("MRange", "VH_SLEEP_RANGE", 18, 92, 324, 18, size=10, color=MUTED) +
-    stat("MDeep", "VH_SLEEP_DEEP", 18, 124, 76, 26, size=15, color=MINT, weight=600) +
-    stat("MLight", "VH_SLEEP_LIGHT", 100, 124, 76, 26, size=15, color=BLUE, weight=600) +
-    stat("MRem", "VH_SLEEP_REM", 182, 124, 76, 26, size=15, color=AMBER, weight=600) +
-    stat("MAwake", "VH_SLEEP_AWAKE", 264, 124, 78, 26, size=15, color=ROSE, weight=600) +
-    label("LDeep", "深睡", 18, 152, 76) + label("LLight", "浅睡", 100, 152, 76) +
-    label("LRem", "REM", 182, 152, 76) + label("LAwake", "清醒", 264, 152, 78)
+    label("LStage", "睡眠阶段", 18, 120, 100) +
+    stat("MDeep", "VH_SLEEP_DEEP", 18, 140, 76, 26, size=15, color=MINT, weight=600) +
+    stat("MLight", "VH_SLEEP_LIGHT", 100, 140, 76, 26, size=15, color=BLUE, weight=600) +
+    stat("MRem", "VH_SLEEP_REM", 182, 140, 76, 26, size=15, color=AMBER, weight=600) +
+    stat("MAwake", "VH_SLEEP_AWAKE", 264, 140, 78, 26, size=15, color=ROSE, weight=600) +
+    label("LDeep", "深睡", 18, 168, 76) + label("LLight", "浅睡", 100, 168, 76) +
+    label("LRem", "REM", 182, 168, 76) + label("LAwake", "清醒", 264, 168, 78) +
+    card("CAvg", 18, 190, 324, 26) +
+    stat("MAvg7", "VH_SLEEP_AVG7", 28, 194, 304, 20, size=11, color=TXT)
 )
-write_skin("Sleep", 360, 190, 1880, 70, keys, body)
+write_skin("Sleep", 360, 220, 1880, 70, keys, body)
 
-# ============================================================ 3. 训练 360x180 @ (1880,290)
+# ============================================================ 3. 训练 360x180 @ (1880,310)
 keys = ["VH_FIT_DATE", "VH_FIT_SETS", "VH_FIT_VOL", "VH_FIT_REPS", "VH_FIT_TOTAL"]
 body = (
     bg(360, 180) + accent(18, 12, 32, BLUE) +
@@ -208,10 +205,10 @@ body = (
     stat("MRep", "VH_FIT_REPS", 18, 102, 160, 20, size=10, color=TXT) +
     stat("MTotal", "VH_FIT_TOTAL", 190, 102, 152, 20, size=9, color=DIM, align="Right")
 )
-write_skin("Fitness", 360, 180, 1880, 290, keys, body)
+write_skin("Fitness", 360, 180, 1880, 310, keys, body)
 
-# ============================================================ 4. 心率 320x170 @ (1420,340)
-keys = ["VH_HR_LATEST", "VH_HR_AVG7", "VH_HR_RANGE"]
+# ============================================================ 4. 心率 320x170 @ (1420,240)
+keys = ["VH_HR_LATEST", "VH_HR_AVG7", "VH_HR_RANGE", "VH_HR_SAMPLES"]
 body = (
     bg(320, 170) + accent(18, 12, 32, ROSE) +
     title("心率", 18, 13) +
@@ -219,11 +216,12 @@ body = (
     card("CAvg", 18, 100, 284, 30) +
     stat("MAvg", "VH_HR_AVG7", 28, 105, 140, 22, size=12, color=TXT) +
     label("LAvg", "7 天均值", 168, 107, 70) +
-    stat("MRange", "VH_HR_RANGE", 228, 105, 64, 22, size=10, color=MUTED, align="Right")
+    stat("MRange", "VH_HR_RANGE", 228, 105, 64, 22, size=10, color=MUTED, align="Right") +
+    stat("MSamples", "VH_HR_SAMPLES", 18, 140, 284, 20, size=9, color=DIM)
 )
-write_skin("Heart", 320, 170, 1420, 340, keys, body)
+write_skin("Heart", 320, 170, 1420, 240, keys, body)
 
-# ============================================================ 5. 屏幕 360x190 @ (1880,500)
+# ============================================================ 5. 屏幕 360x190 @ (1880,520)
 keys = ["VH_SCR_TOTAL", "VH_SCR_AVG", "VH_SCR_TOP1", "VH_SCR_TOP2", "VH_SCR_TOP3"]
 body = (
     bg(360, 190) + accent(18, 12, 32, AMBER) +
@@ -235,32 +233,33 @@ body = (
     stat("MT2", "VH_SCR_TOP2", 18, 122, 324, 22, size=10, color=BLUE, substitute=SHORT_APP) +
     stat("MT3", "VH_SCR_TOP3", 18, 148, 324, 22, size=10, color=TXT, substitute=SHORT_APP)
 )
-write_skin("Screen", 360, 190, 1880, 500, keys, body)
+write_skin("Screen", 360, 190, 1880, 520, keys, body)
 
-# ============================================================ 6. 状态报告 450x160 @ (1420,540)
-# 砍掉 LINE1-4 四行 40-80 字的长句，只留标题 + 摘要 + 窗口
-keys = ["VH_REP_TITLE", "VH_REP_SUMMARY", "VH_REP_WINDOW", "VH_REP_DELIVERY"]
+# ============================================================ 6. 状态报告 420x120 @ (1420,440)
+# 只显示报告元数据；摘要里的睡眠/屏幕已由专属面板展示，不再重复
+keys = ["VH_REP_TITLE", "VH_REP_WINDOW", "VH_REP_AGE", "VH_REP_DELIVERY"]
 body = (
-    bg(450, 160) + accent(18, 12, 34, MINT) +
-    stat("MTitle", "VH_REP_TITLE", 18, 14, 260, 22, size=12, color=TXT, weight=600) +
-    stat("MDelivery", "VH_REP_DELIVERY", 300, 16, 132, 18, size=9, color=MINT, align="Right") +
-    card("CSum", 18, 46, 414, 48) +
-    stat("MSummary", "VH_REP_SUMMARY", 28, 56, 394, 32, size=15, color=MINT, weight=600) +
-    stat("MWindow", "VH_REP_WINDOW", 18, 112, 414, 18, size=9, color=DIM)
+    bg(420, 120) + accent(18, 12, 34, MINT) +
+    title("状态报告", 18, 13) +
+    stat("MTitle", "VH_REP_TITLE", 18, 42, 384, 22, size=13, color=MINT, weight=600) +
+    stat("MWindow", "VH_REP_WINDOW", 18, 72, 240, 18, size=9, color=MUTED) +
+    stat("MAge", "VH_REP_AGE", 258, 72, 144, 18, size=9, color=DIM, align="Right") +
+    stat("MDelivery", "VH_REP_DELIVERY", 18, 96, 384, 18, size=9, color=TXT)
 )
-write_skin("Report", 450, 160, 1420, 540, keys, body)
+write_skin("Report", 420, 120, 1420, 440, keys, body)
 
-# ============================================================ 7. 同步 420x130 @ (1420,730)
-# 只留最新一条日志（LOG3 是 60+ 字的防火墙说明，不再显示）
-keys = ["VH_STATUS", "VH_LASTSYNC", "VH_LOG1"]
+# ============================================================ 7. 同步日志 420x140 @ (1420,600)
+# 只管同步新鲜度与日志；STATUS/DEVICE/LAN/AUTOSYNC 已归连接状态面板
+keys = ["VH_LASTSYNC", "VH_UPDATED", "VH_STALE", "VH_LOG1"]
 body = (
-    bg(420, 130) + accent(18, 12, 32, BLUE) +
-    title("同步", 18, 13) +
-    stat("MStatus", "VH_STATUS", 310, 15, 92, 18, size=10, color=MINT, align="Right") +
-    stat("MLast", "VH_LASTSYNC", 18, 42, 384, 18, size=9, color=MUTED) +
-    card("CLog", 18, 68, 384, 46) +
-    stat("MLog1", "VH_LOG1", 26, 75, 368, 32, size=9, color=TXT, wrap=True)
+    bg(420, 140) + accent(18, 12, 32, BLUE) +
+    title("同步日志", 18, 13) +
+    stat("MLast", "VH_LASTSYNC", 18, 42, 180, 18, size=9, color=MUTED) +
+    stat("MUpdated", "VH_UPDATED", 230, 42, 172, 18, size=9, color=DIM, align="Right") +
+    stat("MStale", "VH_STALE", 18, 64, 384, 18, size=9, color=AMBER) +
+    card("CLog", 18, 88, 384, 40) +
+    stat("MLog1", "VH_LOG1", 26, 94, 368, 30, size=9, color=TXT, wrap=True)
 )
-write_skin("Sync", 420, 130, 1420, 730, keys, body)
+write_skin("Sync", 420, 140, 1420, 600, keys, body)
 
 print("\n生成完毕:", ROOT)
