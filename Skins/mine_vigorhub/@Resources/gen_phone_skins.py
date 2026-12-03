@@ -72,7 +72,7 @@ def bgsection(w, h, fill=None, stroke=None):
 def frost():
     return ("; 亚克力（磨砂玻璃）背景：依赖 FrostedGlass.dll 1.1.6\n"
             "[MeasureFrostedGlass]\nMeasure=Plugin\nPlugin=FrostedGlass\n"
-            "BlurEnabled=1\nType=Acrylic\nBackdrop=Dark2\nCorner=Round\n"
+            "BlurEnabled=1\nType=Acrylic\nBackdrop=Dark\nCorner=Round\n"
             "BorderVisible=1\nUpdateDivider=-1\n\n")
 
 
@@ -185,7 +185,7 @@ s = head(220, 165, 1203, 383)
 s += "".join(wp("M_" + k, "VH_" + k) for k in ("FRAG_UPDATED", "FRAG_DAYS", "FRAG_SLEEP"))
 s += "".join(wp("F%02d" % i, "VH_FRAG_%02d" % i) for i in range(56))
 s += frost()
-s += bgsection(220, 165, "12,18,28,72", "255,255,255,80")
+s += bgsection(220, 165, "12,18,28,80", "255,255,255,70")
 s += text("T", 14, 10, 100, 20, 11, TXT, 600, value="今日碎片")
 s += text("MUpd", 110, 12, 96, 16, 8, DIM, measure="M_FRAG_UPDATED", align="Right")
 s += text("MDays", 14, 32, 192, 16, 8, MUTED, measure="M_FRAG_DAYS")
