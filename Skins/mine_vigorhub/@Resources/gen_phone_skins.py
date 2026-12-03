@@ -148,57 +148,57 @@ write_skin("Sleep", s)
 
 # ============================================================ 2. 健身搭子 280x250（紧凑版）
 # 手机卡片：2026年12月 · 练0天 / 7列月历 / 底部「胸 27天前 · 背 25天前 · 腿 31天前」
-s = head(280, 250, 1636, 335)
+s = head(280, 206, 1636, 335)
 s += "".join(wp("M_" + k, "VH_" + k) for k in ("GYM_MONTH", "GYM_COUNT", "GYM_胸", "GYM_背", "GYM_腿"))
 # 每格的颜色 + 日期数字：42 个 measure
 s += "".join(wp("RGB%02d" % i, "VH_GYM_RGB%02d" % i) for i in range(1, 43))
 s += "".join(wp("D%02d" % i, "VH_GYM_D%02d" % i) for i in range(1, 43))
-s += bgsection(280, 250)
-s += text("T", 14, 11, 180, 20, 11, TXT, 600, value="健身搭子")
-s += text("MMonth", 14, 34, 160, 18, 10, BLUE, 600, measure="M_GYM_MONTH")
-s += text("MCount", 174, 34, 92, 18, 9, MUTED, measure="M_GYM_COUNT", align="Right")
+s += bgsection(280, 206)
+s += text("T", 14, 9, 180, 20, 11, TXT, 600, value="健身搭子")
+s += text("MMonth", 14, 30, 160, 18, 10, BLUE, 600, measure="M_GYM_MONTH")
+s += text("MCount", 174, 30, 92, 18, 9, MUTED, measure="M_GYM_COUNT", align="Right")
 # 星期表头
 for i, wd in enumerate(("一", "二", "三", "四", "五", "六", "日")):
-    s += text("W%d" % i, 14 + i * 36, 58, 32, 14, 8, DIM, value=wd, align="Center")
-# 月历 6 行 × 7 列：格子 32x20，行距 25，列距 36
+    s += text("W%d" % i, 14 + i * 36, 52, 32, 14, 8, DIM, value=wd, align="Center")
+# 月历 6 行 × 7 列：格子 32x18，行距 19，列距 36
 for idx in range(42):
     row, col = divmod(idx, 7)
     x = 14 + col * 36
-    y = 76 + row * 25
+    y = 66 + row * 19
     n = idx + 1
     s += "[G%02d]\nMeter=Shape\n" % n
-    s += "Shape=Rectangle %d,%d,32,20,5 | Fill Color [RGB%02d] | Stroke Color 0,0,0,0\n" % (x, y, n)
+    s += "Shape=Rectangle %d,%d,32,18,5 | Fill Color [RGB%02d] | Stroke Color 0,0,0,0\n" % (x, y, n)
     s += "DynamicVariables=1\n\n"
-    s += text("GD%02d" % n, x, y + 2, 32, 18, 9, TXT, 600, measure="D%02d" % n, align="Center")
+    s += text("GD%02d" % n, x, y + 1, 32, 17, 9, TXT, 600, measure="D%02d" % n, align="Center")
 # 底部部位统计
-s += text("LChest", 14, 230, 26, 16, 8, BLUE, value="胸 ")
-s += text("MChest", 38, 230, 48, 16, 8, BLUE, measure="M_GYM_胸")
-s += text("LBack", 100, 230, 26, 16, 8, PURPLE, value="背 ")
-s += text("MBack", 124, 230, 48, 16, 8, PURPLE, measure="M_GYM_背")
-s += text("LLeg", 186, 230, 26, 16, 8, ORANGE, value="腿 ")
-s += text("MLeg", 210, 230, 56, 16, 8, ORANGE, measure="M_GYM_腿")
+s += text("LChest", 14, 184, 26, 16, 8, BLUE, value="胸 ")
+s += text("MChest", 38, 184, 48, 16, 8, BLUE, measure="M_GYM_胸")
+s += text("LBack", 100, 184, 26, 16, 8, PURPLE, value="背 ")
+s += text("MBack", 124, 184, 48, 16, 8, PURPLE, measure="M_GYM_背")
+s += text("LLeg", 186, 184, 26, 16, 8, ORANGE, value="腿 ")
+s += text("MLeg", 210, 184, 56, 16, 8, ORANGE, measure="M_GYM_腿")
 write_skin("Fitness", s)
 
-# ============================================================ 3. 今日碎片 220x165（紧凑版）
+# ============================================================ 3. 今日碎片 220x212（方形点阵）
 # 手机卡片：更新时刻 / 7行×8列蓝色点阵 / 底部「12:19起 03:28睡」
-s = head(220, 165, 1203, 383)
+s = head(220, 212, 1203, 383)
 s += "".join(wp("M_" + k, "VH_" + k) for k in ("FRAG_UPDATED", "FRAG_DAYS", "FRAG_SLEEP"))
 s += "".join(wp("F%02d" % i, "VH_FRAG_%02d" % i) for i in range(56))
 s += frost()
-s += bgsection(220, 165, "12,18,28,80", "255,255,255,70")
-s += text("T", 14, 10, 100, 20, 11, TXT, 600, value="今日碎片")
-s += text("MUpd", 110, 12, 96, 16, 8, DIM, measure="M_FRAG_UPDATED", align="Right")
-s += text("MDays", 14, 32, 192, 16, 8, MUTED, measure="M_FRAG_DAYS")
-# 点阵 7 行 × 8 列，每点 10x10，列距 24，行距 12，5 级蓝色
+s += bgsection(220, 212, "12,18,28,80", "255,255,255,70")
+s += text("T", 14, 9, 100, 20, 11, TXT, 600, value="今日碎片")
+s += text("MUpd", 110, 11, 96, 16, 8, DIM, measure="M_FRAG_UPDATED", align="Right")
+s += text("MDays", 14, 29, 192, 14, 8, MUTED, measure="M_FRAG_DAYS")
+# 点阵 7 行 × 8 列，每点 20x20 正方形，列距 21，行距 21，5 级蓝色
 for i in range(56):
     col, row = divmod(i, 7)
-    x = 14 + col * 24
-    y = 52 + row * 12
+    x = 26 + col * 21
+    y = 45 + row * 21
     s += "[F%02dC]\nMeter=Shape\n" % i
     # bridge 直接输出 RGBA 字符串（0..5 级蓝色），Shape 引用 measure 着色
-    s += "Shape=Rectangle %d,%d,23,11,2.5 | Fill Color [F%02d] | Stroke Color 0,0,0,0\n" % (x, y, i)
+    s += "Shape=Rectangle %d,%d,20,20,3 | Fill Color [F%02d] | Stroke Color 0,0,0,0\n" % (x, y, i)
     s += "DynamicVariables=1\n\n"
-s += text("MSleep", 14, 140, 192, 18, 9, MINT, measure="M_FRAG_SLEEP")
+s += text("MSleep", 14, 193, 192, 16, 9, MINT, measure="M_FRAG_SLEEP")
 write_skin("Fragment", s)
 
 print("\n三个手机样式组件已生成")
