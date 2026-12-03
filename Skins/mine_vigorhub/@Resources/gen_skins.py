@@ -19,9 +19,15 @@ gen_skins.py — 生成 mine_vigorhub 的 Rainmeter 皮肤 ini
   第二版 视觉重排；第三版 毛玻璃半透明；第四版 精简文字（修 KPI 空值 bug）
 
 改布局/配色后重跑本脚本即可，不要手改生成产物。
+
+注意：Sleep / Fitness 两个面板已由 gen_phone_skins.py 生成（复刻手机组件的
+样式），本脚本默认跳过它们，只生成 Overview / Heart / Screen / Report / Sync。
+如需恢复旧的简化版睡眠/训练面板，把 SKIP_PHONE_STYLE 改为 False。
 """
 import io
 import os
+
+SKIP_PHONE_STYLE = True
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL = "file:///C:/Users/ted/Documents/Rainmeter/Skins/mine_vigorhub/@Resources/metrics.txt"
@@ -192,7 +198,8 @@ body = (
     card("CAvg", 18, 190, 324, 26) +
     stat("MAvg7", "VH_SLEEP_AVG7", 28, 194, 304, 20, size=11, color=TXT)
 )
-write_skin("Sleep", 360, 220, 1880, 70, keys, body)
+if not SKIP_PHONE_STYLE:
+    write_skin("Sleep", 360, 220, 1880, 70, keys, body)
 
 # ============================================================ 3. 训练 360x180 @ (1880,310)
 keys = ["VH_FIT_DATE", "VH_FIT_SETS", "VH_FIT_VOL", "VH_FIT_REPS", "VH_FIT_TOTAL"]
@@ -205,7 +212,8 @@ body = (
     stat("MRep", "VH_FIT_REPS", 18, 102, 160, 20, size=10, color=TXT) +
     stat("MTotal", "VH_FIT_TOTAL", 190, 102, 152, 20, size=9, color=DIM, align="Right")
 )
-write_skin("Fitness", 360, 180, 1880, 310, keys, body)
+if not SKIP_PHONE_STYLE:
+    write_skin("Fitness", 360, 180, 1880, 310, keys, body)
 
 # ============================================================ 4. 心率 320x170 @ (1420,240)
 keys = ["VH_HR_LATEST", "VH_HR_AVG7", "VH_HR_RANGE", "VH_HR_SAMPLES"]

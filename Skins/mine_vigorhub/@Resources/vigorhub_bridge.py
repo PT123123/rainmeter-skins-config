@@ -26,6 +26,7 @@ metrics.txt。退出：任务管理器结束 pythonw.exe（或按进程命令行
 所以不能写成相对 include。
 """
 
+import calendar
 import datetime
 import io
 import json
@@ -284,6 +285,150 @@ def build_metrics(d, stat):
         if "天前" in v and v != "1 天前":
             stale.append("%s %s" % (label, v))
     m["VH_STALE"] = ("数据较旧：" + " · ".join(stale)) if stale else "数据已同步"
+
+    # ---------------------------------------------------------------- 手机组件复刻（昨晚睡眠 / 健身日历 / 今日碎片）
+    # 配色对齐 VigorHub 手机 App 的 PART_COLORS（src/ui/app.rs）：
+    #   胸=ACCENT(5B8CFF) 背=PURPLE(A78BFA) 腿=ORANGE(F5B455) 腹=CYAN(4CC9F0) 肩=PINK(F27BA8)
+    PART_RGB = {
+        "胸": (91, 140, 255), "背": (167, 139, 250), "腿": (245, 180, 85),
+        "腹": (76, 201, 240), "肩": (242, 123, 168),
+    }
+
+    # ---- 昨晚睡眠：复刻手机「昨晚睡眠」卡片 ----
+    # 手机显示的是「深睡 1h23分 · 浅睡 5h30分」这种时长，不是百分比；
+    # 分期条按 deep/light/rem 在总睡眠里的占比着色。
+    if sleeps:
+        last = max(sleeps, key=lambda s: s["epoch_day"])
+        tm = int(last.get("total_minutes", 0) or 0)
+
+        def hm(minutes):
+            v = int(minutes or 0)
+            return "%dh%02d分" % (v // 60, v % 60) if v >= 60 else ("%d分" % v if v else "0分")
+
+        m["VH_SLP_H"] = hm(tm)
+        m["VH_SLP_SCORE"] = "%d分" % int(last.get("score", 0))
+        m["VH_SLP_DATE"] = iso(last["epoch_day"])
+        m["VH_SLP_TIME"] = sleep_range(last).split(" → ")[-1] if " → " in sleep_range(last) else "—"
+        deep = int(last.get("deep_minutes", 0) or 0)
+        light = int(last.get("light_minutes", 0) or 0)
+        rem = int(last.get("rem_minutes", 0) or 0)
+        awake = int(last.get("awake_minutes", 0) or 0)
+        m["VH_SLP_DEEP_TXT"] = hm(deep)
+        m["VH_SLP_LIGHT_TXT"] = hm(light)
+        m["VH_SLP_REM_TXT"] = hm(rem)
+        m["VH_SLP_STAGES_TXT"] = "深睡 %s · 浅睡 %s · REM %s" % (
+            m["VH_SLP_DEEP_TXT"], m["VH_SLP_LIGHT_TXT"], m["VH_SLP_REM_TXT"])
+        # 累计睡眠（手机底部「已睡 122h46分」= 所有记录 total_minutes 之和）
+        total_all = sum(int(s.get("total_minutes", 0) or 0) for s in sleeps)
+        m["VH_SLP_TOTAL"] = hm(total_all)
+        # 分期条占比：以 deep+light+rem 为分母（awake 是额外清醒，不进条）
+        seg = max(1, deep + light + rem)
+        m["VH_SLP_DEEP_PCT"] = "%.1f" % (100.0 * deep / seg)
+        m["VH_SLP_LIGHT_PCT"] = "%.1f" % (100.0 * light / seg)
+        m["VH_SLP_REM_PCT"] = "%.1f" % (100.0 * rem / seg)
+        # 分期条像素宽度 + 起点 X（总宽 300px，从 x=18 开始）
+        deep_w = int(round(300.0 * deep / seg))
+        light_w = int(round(300.0 * light / seg))
+        rem_w = 300 - deep_w - light_w  # 末段补满，避免四舍五入留缝
+        m["VH_SLP_DEEP_W"] = str(deep_w)
+        m["VH_SLP_LIGHT_W"] = str(light_w)
+        m["VH_SLP_REM_W"] = str(rem_w)
+        m["VH_SLP_LIGHT_X"] = str(18 + deep_w)
+        m["VH_SLP_REM_X"] = str(18 + deep_w + light_w)
+    else:
+        for k in ("VH_SLP_H", "VH_SLP_SCORE", "VH_SLP_DATE", "VH_SLP_TIME",
+                  "VH_SLP_DEEP_TXT", "VH_SLP_LIGHT_TXT", "VH_SLP_REM_TXT",
+                  "VH_SLP_STAGES_TXT", "VH_SLP_TOTAL",
+                  "VH_SLP_DEEP_PCT", "VH_SLP_LIGHT_PCT", "VH_SLP_REM_PCT"):
+            m[k] = "0"
+        m["VH_SLP_DEEP_W"], m["VH_SLP_LIGHT_W"], m["VH_SLP_REM_W"] = "0", "0", "300"
+        m["VH_SLP_LIGHT_X"], m["VH_SLP_REM_X"] = "18", "18"
+
+    # ---- 健身日历：复刻手机「健身搭子」月历，练过的日子按部位着色 ----
+    # records 是 554 条动作，按 date 归并到某天有哪些部位；同一天多部位取优先级最高的主色。
+    by_date = {}
+    for x in recs:
+        by_date.setdefault(x["date"], set()).add(x.get("part", ""))
+    m["VH_GYM_MONTH"] = "%04d年%d月" % (today.year, today.month)
+    trained_days = [dt for dt in by_date if dt.startswith("%04d-%02d" % (today.year, today.month))]
+    m["VH_GYM_COUNT"] = "练%d天" % len(trained_days)
+    # 各部位距今天数（手机底部「胸 32天前 · 背 30天前 · 腿 31天前」）
+    for part in ("胸", "背", "腿"):
+        ds = [dt for dt, parts in by_date.items() if part in parts]
+        m["VH_GYM_" + part] = age_label(iso_date=max(ds)) if ds else "无记录"
+    # 日历格子：本月 1 号是周几决定起始空位；每格输出 日期数字|部位色(R,G,B)|是否有训练
+    first_weekday = today.replace(day=1).weekday()  # Mon=0
+    days_in_month = calendar.monthrange(today.year, today.month)[1]
+    EMPTY_RGB = "39,52,74"  # 未练的日子：暗色底（与组件描边同色系）
+    cells = []
+    for i in range(first_weekday):
+        cells.append("-|%s|0" % EMPTY_RGB)  # 前导空格
+    for day in range(1, days_in_month + 1):
+        dstr = "%04d-%02d-%02d" % (today.year, today.month, day)
+        parts = by_date.get(dstr, set())
+        main_part = next((p for p in ("胸", "背", "腿", "腹", "肩") if p in parts), None)
+        rgb = PART_RGB.get(main_part, (91, 140, 255)) if main_part else None
+        rgb_str = "%d,%d,%d" % rgb if rgb else EMPTY_RGB
+        cells.append("%d|%s|%d" % (day, rgb_str, 1 if parts else 0))
+    # 手机日历是 6 行 7 列 = 42 格，补齐尾部
+    while len(cells) < 42:
+        cells.append("-|%s|0" % EMPTY_RGB)
+    for i, cell in enumerate(cells[:42]):
+        n = i + 1
+        m["VH_GYM_C%02d" % n] = cell
+        # 拆成独立字段：皮肤里每个格子用 WebParser 直接读颜色和数字，
+        # 避免 RegExpSubstitute 的字符串解析链路（Rainmeter 的 | 分隔容易踩坑）
+        parts = cell.split("|")
+        m["VH_GYM_D%02d" % n] = parts[0]
+        m["VH_GYM_RGB%02d" % n] = parts[1] if len(parts) > 1 else ""
+
+    # ---- 今日碎片：复刻手机「今日碎片」点阵热力图 ----
+    # 手机是 7 行(时段) × ~20 列(天) 的点阵，颜色深浅 = 活动量。
+    # state.json 没有逐时段活动量，用 usage 按天聚合成 7×8=56 格（最近 8 周），
+    # 每格 = 当天活跃秒数，映射到 5 级蓝色深浅。
+    by_day_sec = {}
+    for u in usage:
+        by_day_sec[int(u["day"])] = by_day_sec.get(int(u["day"]), 0) + float(u.get("active_sec", 0) or 0)
+    m["VH_FRAG_UPDATED"] = datetime.datetime.utcfromtimestamp(stat.st_mtime).strftime("%H:%M")
+    m["VH_FRAG_DAYS"] = "%d 天" % len(by_day_sec)
+    # 热力图 5 级蓝色（对齐手机「今日碎片」的点阵配色），bridge 直接输出颜色字符串，
+    # 皮肤侧 Shape 用 `Fill Color [Measure]` + DynamicVariables 驱动，不用 IfMatch 链。
+    HEAT_RGB = [
+        "35,48,68,130", "45,80,128,190", "60,120,190,215",
+        "85,160,225,235", "120,195,245,250", "160,220,255,255",
+    ]
+    if by_day_sec:
+        secs = list(by_day_sec.values())
+        peak = max(secs) or 1
+
+        def level(sec):
+            if sec <= 0:
+                return 0
+            r = sec / peak
+            return 1 if r < 0.12 else (2 if r < 0.3 else (3 if r < 0.55 else (4 if r < 0.8 else 5)))
+
+        # 7 行 × 8 列，按「周内第几天」分组，列 = 最近 8 周
+        for col in range(8):
+            for row in range(7):
+                idx = col * 7 + row
+                day = today_day - (7 - col) * 7 + row - today.weekday()
+                sec = by_day_sec.get(day, 0)
+                m["VH_FRAG_%02d" % idx] = HEAT_RGB[level(sec)]
+    else:
+        for idx in range(56):
+            m["VH_FRAG_%02d" % idx] = HEAT_RGB[0]
+    # 手机底部「12:19起 03:28睡」= 最近一段屏幕睡眠窗口的起止时刻
+    sd = [x for x in (d.get("screen_days") or []) if isinstance(x, dict) and x.get("start_ms")]
+    if sd:
+        latest = max(sd, key=lambda x: x["start_ms"])
+        def hm_ms(ms):
+            # screen_days 的毫秒时间戳是本地时钟写入的，这里按本机时区格式化，
+            # 不能用 utcfromtimestamp（否则比手机/Windows 晚 8 小时）。
+            t = datetime.datetime.fromtimestamp(int(ms) / 1000.0)
+            return t.strftime("%H:%M")
+        m["VH_FRAG_SLEEP"] = "%s起 %s睡" % (hm_ms(latest["start_ms"]), hm_ms(latest["end_ms"]))
+    else:
+        m["VH_FRAG_SLEEP"] = "—"
 
     return m
 
