@@ -2,26 +2,18 @@
 """
 gen_skins.py — 生成 mine_vigorhub 的 Rainmeter 皮肤 ini
 
-2026-12-03 第五版：数据域去重（用户："数据不要重复，重新设计一下"）
-  * 每个面板独占一个数据域，同一字段绝不在两个面板出现：
-      连接状态 = STATUS / DEVICE / LAN / AUTOSYNC
-      睡眠     = SLEEP_*
-      训练     = FIT_*
-      心率     = HR_*
-      屏幕     = SCR_*
-      状态报告 = REP_TITLE / REP_WINDOW / REP_AGE / REP_DELIVERY（纯元数据）
-      同步日志 = LASTSYNC / UPDATED / STALE / LOG1
-  * 删掉原总览的 4 个 KPI 和摘要 —— 它们和睡眠/训练/心率/屏幕面板重复
-  * 报告面板不再显示摘要（睡眠/屏幕已在各自面板），只留报告元数据
-  * 同步日志不再重复 STATUS / DEVICE / LAN / AUTOSYNC
+2026-12-03 第六版：按用户要求删除「连接状态」和「同步日志」两个面板
+  * 不再生成 Overview / Sync 目录，bridge 也停掉对应的 STATUS / LAN / LOG* 字段
+  * 本脚本现在只生成 Heart / Screen / Report 三个面板
+  * 睡眠 / 健身搭子 / 今日碎片由 gen_phone_skins.py 生成（手机卡片复刻，已收紧尺寸）
 
 历史：
-  第二版 视觉重排；第三版 毛玻璃半透明；第四版 精简文字（修 KPI 空值 bug）
+  第五版 数据域去重；第四版 精简文字；第三版 毛玻璃半透明；第二版 视觉重排
 
 改布局/配色后重跑本脚本即可，不要手改生成产物。
 
-注意：Sleep / Fitness 两个面板已由 gen_phone_skins.py 生成（复刻手机组件的
-样式），本脚本默认跳过它们，只生成 Overview / Heart / Screen / Report / Sync。
+注意：Sleep / Fitness / Fragment 三个面板由 gen_phone_skins.py 生成，
+本脚本默认跳过 Sleep / Fitness（SKIP_PHONE_STYLE=True）。
 如需恢复旧的简化版睡眠/训练面板，把 SKIP_PHONE_STYLE 改为 False。
 """
 import io
@@ -161,23 +153,7 @@ def write_skin(sub, w, h, x, y, keys, body):
           (sub, w, h, x, y, len(keys), ",".join(keys)))
 
 
-# ============================================================ 1. 连接状态 360x140 @ (1420,70)
-# 只管连接：不显示任何健康数据
-keys = ["VH_STATUS", "VH_DEVICE", "VH_LAN", "VH_AUTOSYNC"]
-body = (
-    bg(360, 140) + accent(18, 12, 32) +
-    title("连接状态") +
-    stat("MStatus", "VH_STATUS", 240, 14, 102, 20, size=10, color=MINT, align="Right") +
-    label("LDevice", "设备", 18, 48, 62) +
-    stat("MDevice", "VH_DEVICE", 88, 46, 254, 20, size=11, color=TXT) +
-    label("LLan", "局域网", 18, 76, 62) +
-    stat("MLan", "VH_LAN", 88, 74, 254, 20, size=10, color=BLUE) +
-    label("LAuto", "自动同步", 18, 104, 62) +
-    stat("MAuto", "VH_AUTOSYNC", 88, 102, 254, 20, size=10, color=MUTED)
-)
-write_skin("Overview", 360, 140, 1420, 70, keys, body)
-
-# ============================================================ 2. 睡眠 360x220 @ (1880,70)
+# ============================================================ 1. 睡眠 360x220 @ (1880,70)
 keys = ["VH_SLEEP_DATE", "VH_SLEEP_HOURS", "VH_SLEEP_SCORE", "VH_SLEEP_RANGE",
         "VH_SLEEP_DEEP", "VH_SLEEP_LIGHT", "VH_SLEEP_REM", "VH_SLEEP_AWAKE",
         "VH_SLEEP_AVG7"]
@@ -255,19 +231,5 @@ body = (
     stat("MDelivery", "VH_REP_DELIVERY", 18, 96, 384, 18, size=9, color=TXT)
 )
 write_skin("Report", 420, 120, 1420, 440, keys, body)
-
-# ============================================================ 7. 同步日志 420x140 @ (1420,600)
-# 只管同步新鲜度与日志；STATUS/DEVICE/LAN/AUTOSYNC 已归连接状态面板
-keys = ["VH_LASTSYNC", "VH_UPDATED", "VH_STALE", "VH_LOG1"]
-body = (
-    bg(420, 140) + accent(18, 12, 32, BLUE) +
-    title("同步日志", 18, 13) +
-    stat("MLast", "VH_LASTSYNC", 18, 42, 180, 18, size=9, color=MUTED) +
-    stat("MUpdated", "VH_UPDATED", 230, 42, 172, 18, size=9, color=DIM, align="Right") +
-    stat("MStale", "VH_STALE", 18, 64, 384, 18, size=9, color=AMBER) +
-    card("CLog", 18, 88, 384, 40) +
-    stat("MLog1", "VH_LOG1", 26, 94, 368, 30, size=9, color=TXT, wrap=True)
-)
-write_skin("Sync", 420, 140, 1420, 600, keys, body)
 
 print("\n生成完毕:", ROOT)

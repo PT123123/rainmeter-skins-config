@@ -124,23 +124,9 @@ def build_metrics(d, stat):
     today = datetime.date.today()
     today_day = (today - EPOCH).days
 
-    # ---------------------------------------------------------------- 连接 / 同步
-    status = d.get("status") or ""
-    m["VH_STATUS"] = status if status else ("已连接" if d.get("connected") else "未连接")
-    m["VH_DEVICE"] = d.get("device_name") or "未绑定手环"
-    last_sync = d.get("last_sync_at")
-    m["VH_LASTSYNC"] = last_sync if last_sync else datetime.datetime.fromtimestamp(stat.st_mtime).strftime("%m-%d %H:%M")
-    m["VH_LAN"] = (" LAN :%s" % d.get("lan_port", "")) if d.get("lan_enabled") else " LAN 已关闭"
-    m["VH_AUTOSYNC"] = "自动同步" if d.get("auto_sync") else "手动同步"
-    m["VH_UPDATED"] = datetime.datetime.fromtimestamp(stat.st_mtime).strftime("%m-%d %H:%M")
-
-    logs = d.get("log") or []
-    for i in range(1, 4):
-        e = logs[-i] if len(logs) >= i else None
-        if e:
-            m["VH_LOG%d" % i] = "%s  %s" % (e.get("at", ""), e.get("msg", ""))
-        else:
-            m["VH_LOG%d" % i] = "（暂无日志）"
+    # 2026-12-03：连接状态 / 同步日志两个面板已按用户要求删除，
+    # 对应的 STATUS / DEVICE / LAN / AUTOSYNC / LOG* 字段不再输出。
+    # 文件修改时间仍由「今日碎片」的 VH_FRAG_UPDATED 使用。
 
     # ---------------------------------------------------------------- 状态报告
     r = d.get("report_last") or {}
@@ -277,16 +263,9 @@ def build_metrics(d, stat):
         for k in ("VH_SCR_TOTAL", "VH_SCR_DAYS", "VH_SCR_AVG", "VH_SCR_TOP1", "VH_SCR_TOP2", "VH_SCR_TOP3", "VH_SCR_FRESH"):
             m[k] = "无数据"
 
-    # 数据新鲜度总提示：只提醒「确实很久没同步」的源
-    stale = []
-    for label, key in (("睡眠", "VH_SLEEP_FRESH"), ("训练", "VH_FIT_FRESH"),
-                       ("心率", "VH_HR_FRESH"), ("屏幕", "VH_SCR_FRESH")):
-        v = m.get(key, "")
-        if "天前" in v and v != "1 天前":
-            stale.append("%s %s" % (label, v))
-    m["VH_STALE"] = ("数据较旧：" + " · ".join(stale)) if stale else "数据已同步"
+    # 同步日志面板已删除，不再输出 VH_STALE 等新鲜度汇总字段。
 
-    # ---------------------------------------------------------------- 手机组件复刻（昨晚睡眠 / 健身日历 / 今日碎片）
+    # ---------------------------------------------------------------- 手机组件复刻（近3晚睡眠 / 健身日历 / 今日碎片）
     # 配色对齐 VigorHub 手机 App 的 PART_COLORS（src/ui/app.rs）：
     #   胸=ACCENT(5B8CFF) 背=PURPLE(A78BFA) 腿=ORANGE(F5B455) 腹=CYAN(4CC9F0) 肩=PINK(F27BA8)
     PART_RGB = {
@@ -294,16 +273,18 @@ def build_metrics(d, stat):
         "腹": (76, 201, 240), "肩": (242, 123, 168),
     }
 
-    # ---- 昨晚睡眠：复刻手机「昨晚睡眠」卡片 ----
+    # ---- 睡眠：昨晚睡眠 + 近 3 晚 ----
+    # 用户 2026-12-03：下方不再显示「累计睡眠」，改成最近 3 天的睡眠记录。
     # 手机显示的是「深睡 1h23分 · 浅睡 5h30分」这种时长，不是百分比；
     # 分期条按 deep/light/rem 在总睡眠里的占比着色。
+    def hm(minutes):
+        v = int(minutes or 0)
+        return "%dh%02d分" % (v // 60, v % 60) if v >= 60 else ("%d分" % v if v else "0分")
+
+    recent3 = sorted(sleeps, key=lambda s: s["epoch_day"], reverse=True)[:3]
     if sleeps:
         last = max(sleeps, key=lambda s: s["epoch_day"])
         tm = int(last.get("total_minutes", 0) or 0)
-
-        def hm(minutes):
-            v = int(minutes or 0)
-            return "%dh%02d分" % (v // 60, v % 60) if v >= 60 else ("%d分" % v if v else "0分")
 
         m["VH_SLP_H"] = hm(tm)
         m["VH_SLP_SCORE"] = "%d分" % int(last.get("score", 0))
@@ -312,15 +293,11 @@ def build_metrics(d, stat):
         deep = int(last.get("deep_minutes", 0) or 0)
         light = int(last.get("light_minutes", 0) or 0)
         rem = int(last.get("rem_minutes", 0) or 0)
-        awake = int(last.get("awake_minutes", 0) or 0)
         m["VH_SLP_DEEP_TXT"] = hm(deep)
         m["VH_SLP_LIGHT_TXT"] = hm(light)
         m["VH_SLP_REM_TXT"] = hm(rem)
         m["VH_SLP_STAGES_TXT"] = "深睡 %s · 浅睡 %s · REM %s" % (
             m["VH_SLP_DEEP_TXT"], m["VH_SLP_LIGHT_TXT"], m["VH_SLP_REM_TXT"])
-        # 累计睡眠（手机底部「已睡 122h46分」= 所有记录 total_minutes 之和）
-        total_all = sum(int(s.get("total_minutes", 0) or 0) for s in sleeps)
-        m["VH_SLP_TOTAL"] = hm(total_all)
         # 分期条占比：以 deep+light+rem 为分母（awake 是额外清醒，不进条）
         seg = max(1, deep + light + rem)
         m["VH_SLP_DEEP_PCT"] = "%.1f" % (100.0 * deep / seg)
@@ -338,11 +315,28 @@ def build_metrics(d, stat):
     else:
         for k in ("VH_SLP_H", "VH_SLP_SCORE", "VH_SLP_DATE", "VH_SLP_TIME",
                   "VH_SLP_DEEP_TXT", "VH_SLP_LIGHT_TXT", "VH_SLP_REM_TXT",
-                  "VH_SLP_STAGES_TXT", "VH_SLP_TOTAL",
-                  "VH_SLP_DEEP_PCT", "VH_SLP_LIGHT_PCT", "VH_SLP_REM_PCT"):
+                  "VH_SLP_STAGES_TXT", "VH_SLP_DEEP_PCT", "VH_SLP_LIGHT_PCT", "VH_SLP_REM_PCT"):
             m[k] = "0"
         m["VH_SLP_DEEP_W"], m["VH_SLP_LIGHT_W"], m["VH_SLP_REM_W"] = "0", "0", "300"
         m["VH_SLP_LIGHT_X"], m["VH_SLP_REM_X"] = "18", "18"
+
+    # 近 3 晚，每行：日期 / 时长 / 评分 / 迷你条宽度(0..96px) / 评分配色
+    # 条形长度按 10 小时封顶，评分 >=80 薄荷绿、>=65 蓝、其余琥珀色。
+    for i in range(1, 4):
+        s3 = recent3[i - 1] if len(recent3) >= i else None
+        if not s3:
+            for suffix in ("DATE", "H", "SCORE", "W", "RGB"):
+                m["VH_SLP_N%d_%s" % (i, suffix)] = "—" if suffix == "DATE" else "0"
+            m["VH_SLP_N%d_RGB" % i] = "39,52,74"
+            continue
+        mins = int(s3.get("total_minutes", 0) or 0)
+        score = int(s3.get("score", 0) or 0)
+        rgb = (57, 214, 176) if score >= 80 else ((91, 140, 255) if score >= 65 else (245, 180, 85))
+        m["VH_SLP_N%d_DATE" % i] = md(s3["epoch_day"])
+        m["VH_SLP_N%d_H" % i] = hm(mins)
+        m["VH_SLP_N%d_SCORE" % i] = "%d分" % score
+        m["VH_SLP_N%d_W" % i] = str(max(2, int(round(96.0 * min(mins, 600) / 600.0))))
+        m["VH_SLP_N%d_RGB" % i] = "%d,%d,%d" % rgb
 
     # ---- 健身日历：复刻手机「健身搭子」月历，练过的日子按部位着色 ----
     # records 是 554 条动作，按 date 归并到某天有哪些部位；同一天多部位取优先级最高的主色。
