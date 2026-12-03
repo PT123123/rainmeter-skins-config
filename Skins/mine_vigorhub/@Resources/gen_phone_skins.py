@@ -6,7 +6,7 @@ gen_phone_skins.py — 复刻 VigorHub 手机桌面组件的 Rainmeter 皮肤
   1. 睡眠      → Sleep.ini
      大时长 + 起止时间（几点→几点）+ 睡眠分期条 + 分期时长 + 近 3 晚列表
      （用户要求：不写分数、不写累计睡眠，改写近 3 天数据）
-  2. 健身搭子  → Fitness.ini
+  2. 健身  → Fitness.ini
      月历 7 列 × 6 行，练过的日子按部位着色：胸=蓝 背=紫 腿=橙 腹=青 肩=粉
      已缩小为 280x250，更紧凑
   3. 今日碎片  → Fragment.ini
@@ -72,7 +72,7 @@ def bgsection(w, h, fill=None, stroke=None):
 def frost():
     return ("; 亚克力（磨砂玻璃）背景：依赖 FrostedGlass.dll 1.1.6\n"
             "[MeasureFrostedGlass]\nMeasure=Plugin\nPlugin=FrostedGlass\n"
-            "BlurEnabled=1\nType=Acrylic\nBackdrop=Dark\nCorner=Round\n"
+            "BlurEnabled=1\nType=Acrylic\nCorner=Round\n"
             "BorderVisible=1\nUpdateDivider=-1\n\n")
 
 
@@ -146,37 +146,37 @@ for i in range(1, 4):
     s += text("N%dRange" % i, 240, y, 102, 18, 8, MUTED, measure="N%d_RANGE" % i, align="Right")
 write_skin("Sleep", s)
 
-# ============================================================ 2. 健身搭子 280x250（紧凑版）
+# ============================================================ 2. 健身 280x234（方形日期格）
 # 手机卡片：2026年12月 · 练0天 / 7列月历 / 底部「胸 27天前 · 背 25天前 · 腿 31天前」
-s = head(280, 206, 1636, 335)
+s = head(280, 234, 1636, 335)
 s += "".join(wp("M_" + k, "VH_" + k) for k in ("GYM_MONTH", "GYM_COUNT", "GYM_胸", "GYM_背", "GYM_腿"))
 # 每格的颜色 + 日期数字：42 个 measure
 s += "".join(wp("RGB%02d" % i, "VH_GYM_RGB%02d" % i) for i in range(1, 43))
 s += "".join(wp("D%02d" % i, "VH_GYM_D%02d" % i) for i in range(1, 43))
-s += bgsection(280, 206)
-s += text("T", 14, 9, 180, 20, 11, TXT, 600, value="健身搭子")
+s += bgsection(280, 234)
+s += text("T", 14, 9, 180, 20, 11, TXT, 600, value="健身")
 s += text("MMonth", 14, 30, 160, 18, 10, BLUE, 600, measure="M_GYM_MONTH")
 s += text("MCount", 174, 30, 92, 18, 9, MUTED, measure="M_GYM_COUNT", align="Right")
 # 星期表头
 for i, wd in enumerate(("一", "二", "三", "四", "五", "六", "日")):
-    s += text("W%d" % i, 14 + i * 36, 52, 32, 14, 8, DIM, value=wd, align="Center")
-# 月历 6 行 × 7 列：格子 32x18，行距 19，列距 36
+    s += text("W%d" % i, 33 + i * 32, 52, 22, 14, 8, DIM, value=wd, align="Center")
+# 月历 6 行 × 7 列：格子 22x22 正方形，列距 32，行距 24
 for idx in range(42):
     row, col = divmod(idx, 7)
-    x = 14 + col * 36
-    y = 66 + row * 19
+    x = 33 + col * 32
+    y = 66 + row * 24
     n = idx + 1
     s += "[G%02d]\nMeter=Shape\n" % n
-    s += "Shape=Rectangle %d,%d,32,18,5 | Fill Color [RGB%02d] | Stroke Color 0,0,0,0\n" % (x, y, n)
+    s += "Shape=Rectangle %d,%d,22,22,4 | Fill Color [RGB%02d] | Stroke Color 0,0,0,0\n" % (x, y, n)
     s += "DynamicVariables=1\n\n"
-    s += text("GD%02d" % n, x, y + 1, 32, 17, 9, TXT, 600, measure="D%02d" % n, align="Center")
+    s += text("GD%02d" % n, x, y + 2, 22, 18, 9, TXT, 600, measure="D%02d" % n, align="Center")
 # 底部部位统计
-s += text("LChest", 14, 184, 26, 16, 8, BLUE, value="胸 ")
-s += text("MChest", 38, 184, 48, 16, 8, BLUE, measure="M_GYM_胸")
-s += text("LBack", 100, 184, 26, 16, 8, PURPLE, value="背 ")
-s += text("MBack", 124, 184, 48, 16, 8, PURPLE, measure="M_GYM_背")
-s += text("LLeg", 186, 184, 26, 16, 8, ORANGE, value="腿 ")
-s += text("MLeg", 210, 184, 56, 16, 8, ORANGE, measure="M_GYM_腿")
+s += text("LChest", 14, 212, 26, 16, 8, BLUE, value="胸 ")
+s += text("MChest", 38, 212, 48, 16, 8, BLUE, measure="M_GYM_胸")
+s += text("LBack", 100, 212, 26, 16, 8, PURPLE, value="背 ")
+s += text("MBack", 124, 212, 48, 16, 8, PURPLE, measure="M_GYM_背")
+s += text("LLeg", 186, 212, 26, 16, 8, ORANGE, value="腿 ")
+s += text("MLeg", 210, 212, 56, 16, 8, ORANGE, measure="M_GYM_腿")
 write_skin("Fitness", s)
 
 # ============================================================ 3. 今日碎片 220x212（方形点阵）
@@ -185,7 +185,7 @@ s = head(220, 212, 1203, 383)
 s += "".join(wp("M_" + k, "VH_" + k) for k in ("FRAG_UPDATED", "FRAG_DAYS", "FRAG_SLEEP"))
 s += "".join(wp("F%02d" % i, "VH_FRAG_%02d" % i) for i in range(56))
 s += frost()
-s += bgsection(220, 212, "12,18,28,80", "255,255,255,70")
+s += bgsection(220, 212, "12,18,28,40", "255,255,255,70")
 s += text("T", 14, 9, 100, 20, 11, TXT, 600, value="今日碎片")
 s += text("MUpd", 110, 11, 96, 16, 8, DIM, measure="M_FRAG_UPDATED", align="Right")
 s += text("MDays", 14, 29, 192, 14, 8, MUTED, measure="M_FRAG_DAYS")
