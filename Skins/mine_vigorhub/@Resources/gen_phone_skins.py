@@ -4,8 +4,8 @@ gen_phone_skins.py — 复刻 VigorHub 手机桌面组件的 Rainmeter 皮肤
 
 三个组件（用户 2026-12-03 截图要求，同日再收紧布局）：
   1. 睡眠      → Sleep.ini
-     大时长 + 评分 + 起止时刻 + 睡眠分期条 + 分期时长 + 近 3 晚列表
-     （用户要求：去掉「累计睡眠」，改显示近 3 天数据）
+     大时长 + 起止时间（几点→几点）+ 睡眠分期条 + 分期时长 + 近 3 晚列表
+     （用户要求：不写分数、不写累计睡眠，改写近 3 天数据）
   2. 健身搭子  → Fitness.ini
      月历 7 列 × 6 行，练过的日子按部位着色：胸=蓝 背=紫 腿=橙 腹=青 肩=粉
      已缩小为 280x250，更紧凑
@@ -92,23 +92,22 @@ def write_skin(sub, content):
 
 
 # ============================================================ 1. 睡眠 360x280
-# 手机卡片上半部分：5h21分 / 73分 / 睡眠分期条 / 深睡·浅睡·REM 时长
-# 下半部分按用户要求改为「近 3 晚」列表（日期 / 时长 / 评分条 / 分数），
-# 原来的「累计睡眠」整块删除。
+# 手机卡片上半部分：5h21分 / 起止时间 22:14 → 05:53 / 分期条 / 深睡·浅睡·REM
+# 下半部分「近 3 晚」列表：日期 / 时长条 / 时长 / 起止时间。
+# 用户 2026-12-03：不写分数、不写累计睡眠，只写时长和几点到几点。
 s = head(360, 280, 1880, 70)
 s += "".join(wp("M_" + k, "VH_" + k) for k in (
-    "SLP_H", "SLP_SCORE", "SLP_TIME", "SLP_DATE",
+    "SLP_H", "SLP_DATE", "SLP_RANGE",
     "SLP_DEEP_TXT", "SLP_LIGHT_TXT", "SLP_REM_TXT", "SLP_STAGES_TXT"))
-# 近 3 晚：每晚 5 个字段（日期 / 时长 / 分数 / 条宽 / 条颜色）
+# 近 3 晚：每晚 4 个字段（日期 / 时长 / 起止时间 / 条宽）
 for i in range(1, 4):
     s += "".join(wp("N%d_%s" % (i, k), "VH_SLP_N%d_%s" % (i, k))
-                 for k in ("DATE", "H", "SCORE", "W", "RGB"))
+                 for k in ("DATE", "H", "RANGE", "W"))
 s += bgsection(360, 280)
-s += text("T", 18, 13, 200, 22, 12, TXT, 600, value="昨晚睡眠")
-s += text("MScore", 268, 14, 74, 20, 11, ORANGE, 600, measure="M_SLP_SCORE", align="Right")
+s += text("T", 18, 13, 150, 22, 12, TXT, 600, value="昨晚睡眠")
+s += text("MRange", 166, 16, 176, 18, 9, MUTED, measure="M_SLP_RANGE", align="Right")
 # 大时长
 s += text("MH", 18, 40, 220, 46, 30, MINT, 600, measure="M_SLP_H")
-s += text("MTime", 18, 90, 180, 20, 10, MUTED, measure="M_SLP_TIME")
 s += text("MDate", 230, 92, 112, 18, 9, DIM, measure="M_SLP_DATE", align="Right")
 # 睡眠分期条：三段按百分比宽度。bridge 输出每段的像素宽度（总宽 300px），
 # Shape 用 [Measure] 驱动宽度；末段用 REM 色补满剩余，避免四舍五入留缝。
@@ -126,16 +125,16 @@ s += "DynamicVariables=1\n\n"
 s += text("MDeep", 18, 142, 100, 20, 10, BLUE, 600, measure="M_SLP_DEEP_TXT")
 s += text("MLight", 124, 142, 100, 20, 10, PURPLE, 600, measure="M_SLP_LIGHT_TXT")
 s += text("MRem", 230, 142, 112, 20, 10, MINT, 600, measure="M_SLP_REM_TXT")
-# 近 3 晚列表：日期 / 迷你条(96px) / 时长 / 评分
+# 近 3 晚列表：日期 / 迷你条(96px) / 时长 / 起止时间（无分数）
 s += text("LRecent", 18, 170, 120, 18, 9, DIM, value="近 3 晚")
 for i in range(1, 4):
     y = 194 + (i - 1) * 24
     s += text("N%dDate" % i, 18, y, 40, 18, 9, MUTED, measure="N%d_DATE" % i)
     s += "[N%dBar]\nMeter=Shape\n" % i
-    s += "Shape=Rectangle 62,%d,[N%d_W],7,3 | Fill Color [N%d_RGB] | Stroke Color 0,0,0,0\n" % (y + 6, i, i)
+    s += "Shape=Rectangle 62,%d,[N%d_W],7,3 | Fill Color %s | Stroke Color 0,0,0,0\n" % (y + 6, i, BLUE)
     s += "DynamicVariables=1\n\n"
-    s += text("N%dH" % i, 166, y, 82, 18, 10, TXT, 600, measure="N%d_H" % i)
-    s += text("N%dScore" % i, 282, y, 60, 18, 9, MUTED, measure="N%d_SCORE" % i, align="Right")
+    s += text("N%dH" % i, 166, y, 70, 18, 10, TXT, 600, measure="N%d_H" % i)
+    s += text("N%dRange" % i, 240, y, 102, 18, 8, MUTED, measure="N%d_RANGE" % i, align="Right")
 write_skin("Sleep", s)
 
 # ============================================================ 2. 健身搭子 280x250（紧凑版）

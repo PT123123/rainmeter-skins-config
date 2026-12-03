@@ -281,15 +281,22 @@ def build_metrics(d, stat):
         v = int(minutes or 0)
         return "%dh%02d分" % (v // 60, v % 60) if v >= 60 else ("%d分" % v if v else "0分")
 
+    def night_range(s):
+        """用户 2026-12-03：睡眠不写分数，改显示「几点 → 几点」。"""
+        bed = int(s.get("bed_minutes", 0) or 0)
+        wake = int(s.get("wake_minutes", 0) or 0)
+        if (bed == 0 and wake == 0) or bed == wake:
+            return "—"
+        return "%s → %s" % (clock(bed), clock(wake))
+
     recent3 = sorted(sleeps, key=lambda s: s["epoch_day"], reverse=True)[:3]
     if sleeps:
         last = max(sleeps, key=lambda s: s["epoch_day"])
         tm = int(last.get("total_minutes", 0) or 0)
 
         m["VH_SLP_H"] = hm(tm)
-        m["VH_SLP_SCORE"] = "%d分" % int(last.get("score", 0))
         m["VH_SLP_DATE"] = iso(last["epoch_day"])
-        m["VH_SLP_TIME"] = sleep_range(last).split(" → ")[-1] if " → " in sleep_range(last) else "—"
+        m["VH_SLP_RANGE"] = night_range(last)
         deep = int(last.get("deep_minutes", 0) or 0)
         light = int(last.get("light_minutes", 0) or 0)
         rem = int(last.get("rem_minutes", 0) or 0)
@@ -313,30 +320,26 @@ def build_metrics(d, stat):
         m["VH_SLP_LIGHT_X"] = str(18 + deep_w)
         m["VH_SLP_REM_X"] = str(18 + deep_w + light_w)
     else:
-        for k in ("VH_SLP_H", "VH_SLP_SCORE", "VH_SLP_DATE", "VH_SLP_TIME",
+        for k in ("VH_SLP_H", "VH_SLP_DATE", "VH_SLP_RANGE",
                   "VH_SLP_DEEP_TXT", "VH_SLP_LIGHT_TXT", "VH_SLP_REM_TXT",
                   "VH_SLP_STAGES_TXT", "VH_SLP_DEEP_PCT", "VH_SLP_LIGHT_PCT", "VH_SLP_REM_PCT"):
             m[k] = "0"
         m["VH_SLP_DEEP_W"], m["VH_SLP_LIGHT_W"], m["VH_SLP_REM_W"] = "0", "0", "300"
         m["VH_SLP_LIGHT_X"], m["VH_SLP_REM_X"] = "18", "18"
 
-    # 近 3 晚，每行：日期 / 时长 / 评分 / 迷你条宽度(0..96px) / 评分配色
-    # 条形长度按 10 小时封顶，评分 >=80 薄荷绿、>=65 蓝、其余琥珀色。
+    # 近 3 晚，每行：日期 / 时长条(0..96px) / 时长 / 起止时间（不再写分数）
+    # 条形长度按 10 小时封顶，统一用蓝色，避免和「评分」产生暗示关联。
     for i in range(1, 4):
         s3 = recent3[i - 1] if len(recent3) >= i else None
         if not s3:
-            for suffix in ("DATE", "H", "SCORE", "W", "RGB"):
-                m["VH_SLP_N%d_%s" % (i, suffix)] = "—" if suffix == "DATE" else "0"
-            m["VH_SLP_N%d_RGB" % i] = "39,52,74"
+            for suffix in ("DATE", "H", "RANGE", "W"):
+                m["VH_SLP_N%d_%s" % (i, suffix)] = "—" if suffix in ("DATE", "RANGE") else "0"
             continue
         mins = int(s3.get("total_minutes", 0) or 0)
-        score = int(s3.get("score", 0) or 0)
-        rgb = (57, 214, 176) if score >= 80 else ((91, 140, 255) if score >= 65 else (245, 180, 85))
         m["VH_SLP_N%d_DATE" % i] = md(s3["epoch_day"])
         m["VH_SLP_N%d_H" % i] = hm(mins)
-        m["VH_SLP_N%d_SCORE" % i] = "%d分" % score
+        m["VH_SLP_N%d_RANGE" % i] = night_range(s3)
         m["VH_SLP_N%d_W" % i] = str(max(2, int(round(96.0 * min(mins, 600) / 600.0))))
-        m["VH_SLP_N%d_RGB" % i] = "%d,%d,%d" % rgb
 
     # ---- 健身日历：复刻手机「健身搭子」月历，练过的日子按部位着色 ----
     # records 是 554 条动作，按 date 归并到某天有哪些部位；同一天多部位取优先级最高的主色。
