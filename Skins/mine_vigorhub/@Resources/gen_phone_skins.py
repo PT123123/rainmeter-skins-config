@@ -62,9 +62,18 @@ def wp(name, key, url=URL, update=10000):
             "StringIndex=1\nUpdateRate=%d\n\n" % (name, url, key, update))
 
 
-def bgsection(w, h):
+def bgsection(w, h, fill=None, stroke=None):
+    fill = fill or BG
+    stroke = stroke or STROKE
     return ("[MeterBG]\nMeter=Shape\n"
-            "Shape=Rectangle 0,0,%d,%d,12 | Fill Color %s | Stroke Color %s\n\n" % (w, h, BG, STROKE))
+            "Shape=Rectangle 0,0,%d,%d,12 | Fill Color %s | Stroke Color %s\n\n" % (w, h, fill, stroke))
+
+
+def frost():
+    return ("; 亚克力（磨砂玻璃）背景：依赖 FrostedGlass.dll 1.1.6\n"
+            "[MeasureFrostedGlass]\nMeasure=Plugin\nPlugin=FrostedGlass\n"
+            "BlurEnabled=1\nType=Acrylic\nBackdrop=Dark3\nCorner=Round\n"
+            "BorderVisible=1\nUpdateDivider=-1\n\n")
 
 
 def text(name, x, y, w, h, size=11, color=TXT, weight=0, value=None, measure=None, align=None):
@@ -175,7 +184,8 @@ write_skin("Fitness", s)
 s = head(220, 165, 1203, 383)
 s += "".join(wp("M_" + k, "VH_" + k) for k in ("FRAG_UPDATED", "FRAG_DAYS", "FRAG_SLEEP"))
 s += "".join(wp("F%02d" % i, "VH_FRAG_%02d" % i) for i in range(56))
-s += bgsection(220, 165)
+s += frost()
+s += bgsection(220, 165, "12,18,28,112", "255,255,255,92")
 s += text("T", 14, 10, 100, 20, 11, TXT, 600, value="今日碎片")
 s += text("MUpd", 110, 12, 96, 16, 8, DIM, measure="M_FRAG_UPDATED", align="Right")
 s += text("MDays", 14, 32, 192, 16, 8, MUTED, measure="M_FRAG_DAYS")

@@ -356,10 +356,10 @@ def build_metrics(d, stat):
     # 日历格子：本月 1 号是周几决定起始空位；每格输出 日期数字|部位色(R,G,B)|是否有训练
     first_weekday = today.replace(day=1).weekday()  # Mon=0
     days_in_month = calendar.monthrange(today.year, today.month)[1]
-    EMPTY_RGB = "39,52,74"  # 未练的日子：暗色底（与组件描边同色系）
+    EMPTY_RGB = "0,0,0,0"  # 未练的日子不画底色，日期直接落在玻璃卡片上
     cells = []
     for i in range(first_weekday):
-        cells.append("-|%s|0" % EMPTY_RGB)  # 前导空格
+        cells.append("|%s|0" % EMPTY_RGB)  # 前导空格：不显示日期也不画底色
     for day in range(1, days_in_month + 1):
         dstr = "%04d-%02d-%02d" % (today.year, today.month, day)
         parts = by_date.get(dstr, set())
@@ -369,7 +369,7 @@ def build_metrics(d, stat):
         cells.append("%d|%s|%d" % (day, rgb_str, 1 if parts else 0))
     # 手机日历是 6 行 7 列 = 42 格，补齐尾部
     while len(cells) < 42:
-        cells.append("-|%s|0" % EMPTY_RGB)
+        cells.append("|%s|0" % EMPTY_RGB)  # 尾部空格：不显示日期也不画底色
     for i, cell in enumerate(cells[:42]):
         n = i + 1
         m["VH_GYM_C%02d" % n] = cell
